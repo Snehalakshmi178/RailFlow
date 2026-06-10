@@ -1,0 +1,116 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-train-front me-2 text-gradient"></i>Train Registry</h2>
+        <div class="subtitle">Register, view and manage train assets</div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <select class="form-select form-select-sm" [(ngModel)]="statusFilter"
+                (ngModelChange)="reload()" style="width: 170px;">
+          <option value="">All statuses</option>
+          <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+        </select>
+        <button class="btn btn-sm btn-primary" (click)="reload()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+        <button class="btn btn-sm btn-success" *ngIf="canCreate" (click)="newRecord()">
+          <i class="bi bi-plus-lg me-1"></i> Register Train
+        </button>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+    <!-- Form panel -->
+    <div class="app-card p-4 mb-4" *ngIf="showForm">
+      <h5 class="mb-3">
+        <i class="bi" [class.bi-plus-circle]="!editingId" [class.bi-pencil]="editingId"></i>
+        {{ editingId ? 'Update train #' + editingId : 'Register new train' }}
+      </h5>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Train number</label>
+            <input type="text" class="form-control" formControlName="number"
+                   [class.is-invalid]="inv('number')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Operator</label>
+            <input type="text" class="form-control" formControlName="operator"
+                   [class.is-invalid]="inv('operator')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Origin</label>
+            <input type="text" class="form-control" formControlName="origin"
+                   [class.is-invalid]="inv('origin')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Destination</label>
+            <input type="text" class="form-control" formControlName="destination"
+                   [class.is-invalid]="inv('destination')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <span *ngIf="!saving"><i class="bi bi-check2-circle me-1"></i>Save</span>
+            <span *ngIf="saving"><span class="spinner-border spinner-border-sm me-2"></span>Saving…</span>
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">
+            <i class="bi bi-x-lg me-1"></i> Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Number</th>
+            <th>Operator</th>
+            <th>Origin → Destination</th>
+            <th>Status</th>
+            <th class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of trains">
+            <td class="text-muted">#{{ t.id }}</td>
+            <td><strong>{{ t.number }}</strong></td>
+            <td>{{ t.operator }}</td>
+            <td>{{ t.origin }} <i class="bi bi-arrow-right mx-1 text-muted"></i> {{ t.destination }}</td>
+            <td>
+              <span class="badge"
+                    [class.text-bg-success]="t.status === 'ACTIVE'"
+                    [class.text-bg-secondary]="t.status === 'INACTIVE'"
+                    [class.text-bg-danger]="t.status === 'DECOMMISSIONED'">{{ t.status }}</span>
+            </td>
+            <td class="text-end pe-3">
+              <div class="btn-group btn-group-sm" *ngIf="canCreate">
+                <button class="btn btn-outline-primary" (click)="edit(t)">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <select class="form-select form-select-sm" style="width:140px;"
+                        [ngModel]="t.status" (ngModelChange)="changeStatus(t, $event)">
+                  <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+                </select>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="trains.length === 0">
+            <td colspan="6" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>No trains found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

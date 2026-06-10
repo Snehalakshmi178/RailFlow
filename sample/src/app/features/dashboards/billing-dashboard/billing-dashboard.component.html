@@ -1,0 +1,21 @@
+    <app-dashboard-shell
+      title="Billing Dashboard"
+      subtitle="Manifest visibility for invoicing and revenue reporting"
+      icon="bi bi-cash-coin"
+      accent="#ffc107"
+      roleLabel="BILLING"
+      [tiles]="tiles"
+      [comingSoon]="false">
+    </app-dashboard-shell>
+
+    <h5 class="mt-4 mb-3 text-muted text-uppercase small">Quick links</h5>
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-4">
+        <a routerLink="/manifests" class="text-decoration-none">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-amber"><i class="bi bi-files"></i></div>
+            <div><div class="stat-title">Cargo</div><div class="stat-value">Manifests</div></div>
+          </div>
+        </a>
+      </div>
+    </div>

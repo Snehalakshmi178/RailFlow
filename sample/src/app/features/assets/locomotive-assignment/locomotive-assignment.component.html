@@ -1,0 +1,49 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-link-45deg me-2 text-gradient"></i>Assign Locomotive</h2>
+        <div class="subtitle">Attach a locomotive to a timetable</div>
+      </div>
+    </div>
+
+    <div class="alert alert-danger"  *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">
+      {{ successMessage }}
+      <div class="small mt-1" *ngIf="lastResult">
+        Assignment #{{ lastResult.id }} · {{ lastResult.locomotiveModel }} ({{ lastResult.serialNumber }})
+        · {{ lastResult.status }}
+      </div>
+    </div>
+
+    <div class="app-card p-4" style="max-width: 680px;">
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="mb-3">
+          <label class="form-label">Timetable</label>
+          <select class="form-select" formControlName="timetableId"
+                  [class.is-invalid]="inv('timetableId')">
+            <option [ngValue]="null" disabled>Select timetable…</option>
+            <option *ngFor="let t of timetables" [ngValue]="t.id">
+              #{{ t.id }} — Train #{{ t.trainId }} · {{ t.pathCode }}
+              · {{ t.departureTime | date:'short' }}
+            </option>
+          </select>
+          <div class="invalid-feedback">Required.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Locomotive</label>
+          <select class="form-select" formControlName="locomotiveId"
+                  [class.is-invalid]="inv('locomotiveId')">
+            <option [ngValue]="null" disabled>Select locomotive…</option>
+            <option *ngFor="let l of locos" [ngValue]="l.id">
+              #{{ l.id }} — {{ l.model }} ({{ l.serialNumber }}) · {{ l.status }}
+            </option>
+          </select>
+          <div class="invalid-feedback">Required.</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" [disabled]="saving">
+          <span *ngIf="!saving"><i class="bi bi-link me-1"></i>Assign</span>
+          <span *ngIf="saving"><span class="spinner-border spinner-border-sm me-2"></span>Assigning…</span>
+        </button>
+      </form>
+    </div>

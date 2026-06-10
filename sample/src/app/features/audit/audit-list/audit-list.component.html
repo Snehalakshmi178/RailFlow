@@ -1,0 +1,55 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-journal-text me-2 text-gradient"></i>Audit Logs</h2>
+        <div class="subtitle">Read-only system activity trail</div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <div class="input-group input-group-sm" style="width: 240px;">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control"
+                 placeholder="Search…" [(ngModel)]="search" />
+        </div>
+        <button class="btn btn-sm btn-primary" (click)="reload()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Timestamp</th>
+            <th>Action</th>
+            <th>Entity</th>
+            <th>Entity ID</th>
+            <th>Performed By</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of filtered()">
+            <td class="text-muted">#{{ l.id }}</td>
+            <td>{{ l.timestamp | date:'medium' }}</td>
+            <td><span class="badge text-bg-info">{{ l.action }}</span></td>
+            <td>{{ l.entityType }}</td>
+            <td><code>{{ l.entityId }}</code></td>
+            <td>{{ l.performedBy }}</td>
+            <td class="text-muted small">{{ l.details }}</td>
+          </tr>
+          <tr *ngIf="filtered().length === 0">
+            <td colspan="7" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+              No audit logs found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

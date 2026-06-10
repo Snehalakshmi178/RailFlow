@@ -1,0 +1,214 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-calendar3 me-2 text-gradient"></i>Timetables</h2>
+        <div class="subtitle">
+          Read-only listing &middot; status changes (PUBLISH / CANCEL) are
+          ADMIN / DISPATCHER only via the top panel
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap"> 
+        <!-- flex-wrap allows correct arrangement of flex elemenets,
+         if there is no space moves to next line -->
+        <select class="form-select form-select-sm" [(ngModel)]="statusFilter"
+                (ngModelChange)="reload()" style="width: 170px;">
+             <!--  status Filter is used in reload() method to actually fetch the timetable of different status -->
+                  <!-- ngModelChange is actually not required here to update the statusFilter,since
+                    we need to reload the data based on the status we choose,it is needed-->
+          <option value="">All statuses</option>
+          <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+        </select>
+        <button class="btn btn-sm btn-primary" (click)="reload()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+
+        <!-- Top-level controls — ADMIN / DISPATCHER only -->
+        <button class="btn btn-sm btn-success" *ngIf="canEdit" (click)="newRecord()">
+          <i class="bi bi-plus-lg me-1"></i> New Timetable
+        </button>
+        <button class="btn btn-sm btn-warning" *ngIf="canEdit"
+                (click)="showStatusForm = !showStatusForm">
+          <i class="bi bi-arrow-repeat me-1"></i> Update Status 
+          <!-- when this button is clicked 
+           showStatusForm from ts files changes the boolean file (toggling) -->
+        </button>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+    <!-- ADMIN/DISPATCHER: top-level "Update Status" panel -->
+    <div class="app-card p-4 mb-4" *ngIf="showStatusForm && canEdit">
+      <h5 class="mb-3"><i class="bi bi-arrow-repeat me-1"></i>Update timetable status</h5>
+
+      <form [formGroup]="statusForm" (ngSubmit)="submitStatus()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Timetable ID</label>
+            <input type="number" min="1" class="form-control"
+                   formControlName="timetableId"
+                   [class.is-invalid]="invStatus('timetableId')" />
+                   <!-- form-control adds proper styling to input,responsive,consistent spacing -->
+            <div class="invalid-feedback">Required, must be &gt; 0.</div>
+            <!-- statusForm.controls.timetableId.value = value entered in input ,
+             tracks value,validation,touched-->
+             <!-- [(ngModel)] is not needed here for two way binding as [formGroup] 
+              takes care of that -->
+              <!-- invStatus() returns true means the bootstreapn invalid stylings gets executed
+               it returns true when the markAsTouched executes -->
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">New status</label>
+            <select class="form-select" formControlName="status"
+                    [class.is-invalid]="invStatus('status')">
+              <option [ngValue]="null" disabled>Select status…</option>
+              <option ngValue="PUBLISHED">PUBLISHED — make it live</option>
+              <option ngValue="CANCELLED">CANCELLED — terminate this timetable</option>
+            </select>
+            <div class="invalid-feedback">Required.</div>
+          </div>
+        </div>
+
+        <p class="small text-muted mt-3 mb-0"
+           *ngIf="statusForm.value.status === 'PUBLISHED'">
+          <i class="bi bi-info-circle text-success me-1"></i>
+          PUBLISHED makes the timetable active. Path conflicts will be checked
+          against it; crew can be assigned; bookings can be linked through manifests.
+        </p>
+        <p class="small text-muted mt-3 mb-0"
+           *ngIf="statusForm.value.status === 'CANCELLED'">
+          <i class="bi bi-exclamation-triangle text-danger me-1"></i>
+          CANCELLED is terminal. The timetable can't be reactivated.
+          Use only when the schedule is being abandoned.
+        </p>
+
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-warning" [disabled]="updatingStatus">
+            <!-- prevents clicking apply two times as http request takes time ,once the updatingStatus
+             becomes true the button is disabled -->
+            <span *ngIf="!updatingStatus">
+              <i class="bi bi-check2-circle me-1"></i>Apply
+            </span>
+            <!-- apply default in update form -->
+             <!-- submitStatus() method actually changes the updatingStatus -->
+            <span *ngIf="updatingStatus">
+              <span class="spinner-border spinner-border-sm me-2"></span>Updating…
+            </span>
+            <!-- after apply button is clicked, shows updating.. -->
+          </button>
+          <button type="button" class="btn btn-outline-secondary"
+                  (click)="showStatusForm = false">Cancel</button>
+                  <!-- when clicked closes the statusForm -->
+        </div>
+          <!-- button without type="button" assumes it as type="submit" and submits the form -->
+        <p class="small text-muted mt-3 mb-0">
+          <i class="bi bi-info-circle me-1"></i>
+          Sends <code>PUT /api/timetables/status/&#123;id&#125;</code>.
+          The backend enforces the valid state machine
+          (DRAFT &rarr; PUBLISHED, any non-terminal &rarr; CANCELLED, etc.).
+          DRAFT, ON_HOLD, IN_DEPARTED, and COMPLETED transitions are system-driven.
+        </p>
+      </form>
+    </div>
+
+    <!-- Create / Edit form (existing) -->
+    <div class="app-card p-4 mb-4" *ngIf="showForm">
+      <h5 class="mb-3">
+        <i class="bi" [class.bi-plus-circle]="!editingId" [class.bi-pencil]="editingId"></i>
+        {{ editingId ? 'Update timetable #' + editingId : 'Create timetable' }}
+      </h5>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-3" *ngIf="!editingId">
+            <label class="form-label">Train</label>
+            <select class="form-control" formControlName="trainId">
+              <option value="">-- Select Train --</option>
+              <option *ngFor="let t of trains" [ngValue]="t.id">
+                {{ t.number }} | {{ t.origin }} → {{ t.destination }} ({{ t.operator }})
+              </option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Departure (local)</label>
+            <input type="datetime-local" class="form-control" formControlName="departureTime"
+                   [class.is-invalid]="inv('departureTime')" />
+            <div class="invalid-feedback">Required, must be future.</div>
+            <!-- renders when class.is-invalid is true -->
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Arrival (local)</label>
+            <input type="datetime-local" class="form-control" formControlName="arrivalTime"
+                   [class.is-invalid]="inv('arrivalTime')" />
+            <div class="invalid-feedback">Required, must be future.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Path code</label>
+            <input type="text" class="form-control" formControlName="pathCode"
+                   [class.is-invalid]="inv('pathCode')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <i class="bi bi-check2-circle me-1"></i>Save
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+      <!-- Loading indicator -->
+    </div>
+
+    <!-- Read-only table — no inline status dropdown anymore -->
+    <div class="table-wrapper" *ngIf="!loading">
+      <table class="table table-hover align-middle">
+        <!-- hightlight the row hovered table-hover, align-middle - vertical alignment of cells -->
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Train</th>
+            <th>Path</th>
+            <th>Departure</th>
+            <th>Arrival</th>
+            <th>Status</th>
+            <th class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of timetables">
+            <td class="text-muted">#{{ t.id }}</td>
+            <!-- text-muted : grey -->
+            <td>#{{ t.trainId }}</td>
+            <td><code>{{ t.pathCode }}</code></td>
+            <td>{{ t.departureTime | date:'short' }}</td>
+            <!-- 'short' one of the format for showing date -->
+            <td>{{ t.arrivalTime   | date:'short' }}</td>
+            <td><span class="badge" [class]="statusClass(t.status)">{{ t.status }}</span></td> 
+            <!-- statusClass sets up the color -->
+            <td class="text-end pe-3">
+              <div class="d-inline-flex gap-2">
+                <a [routerLink]="['/timetables', t.id, 'assets']"
+                   class="btn btn-sm btn-outline-info" title="View assets">
+                  <i class="bi bi-box-seam"></i>
+                </a>
+                <!-- navigate to assets -->
+                <!-- Edit only while still editable (DRAFT / ON_HOLD) -->
+                <button *ngIf="canEdit && isEditable(t.status)"
+                        class="btn btn-sm btn-outline-primary"
+                        (click)="edit(t)" title="Edit times / path">
+                  <i class="bi bi-pencil"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="timetables.length === 0">
+            <td colspan="7" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>No timetables found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

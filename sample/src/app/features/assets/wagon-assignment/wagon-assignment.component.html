@@ -1,0 +1,159 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-link-45deg me-2 text-gradient"></i>Wagon Assignment</h2>
+        <div class="subtitle">Pick a manifest, then assign matching wagons to each booking</div>
+      </div>
+    </div>
+
+    <div class="alert alert-danger"  *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">
+      {{ successMessage }}
+      <div class="small mt-1" *ngIf="lastResult">
+        Assignment #{{ lastResult.id }} · Wagon {{ lastResult.wagonSerialNumber }}
+        ({{ lastResult.wagonType }}) · {{ lastResult.assetAssignmentStatus }}
+      </div>
+    </div>
+
+    <!-- Step 1 — pick a manifest -->
+    <div class="app-card p-4 mb-4">
+      <h5 class="mb-3"><i class="bi bi-1-circle me-2 text-primary"></i>Choose a manifest</h5>
+
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <select class="form-select" [(ngModel)]="selectedManifestId"
+                (ngModelChange)="onManifestPicked()" style="max-width: 540px;">
+          <option [ngValue]="null" disabled>Select manifest…</option>
+          <option *ngFor="let m of manifests" [ngValue]="m.id">
+            #{{ m.id }} — Timetable #{{ m.timetableId }} · {{ m.pathCode }}
+            · {{ m.departureTime | date:'short' }} · {{ m.status }}
+          </option>
+        </select>
+        <button class="btn btn-outline-primary btn-sm" (click)="loadManifests()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+      </div>
+
+      <p class="small text-muted mb-0" *ngIf="!selectedManifestId">
+        Pick a manifest to see its bookings.
+      </p>
+    </div>
+
+    <!-- Step 2 — bookings in this manifest -->
+    <div class="app-card mb-4" *ngIf="selectedManifestId">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+          <i class="bi bi-2-circle me-2 text-primary"></i>
+          Bookings in manifest #{{ selectedManifestId }}
+          <span class="badge text-bg-light ms-1">{{ manifestBookings.length }}</span>
+        </h5>
+        <button class="btn btn-sm btn-outline-primary" (click)="loadBookings()">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+      </div>
+
+      <div class="text-center py-4" *ngIf="bookingsLoading">
+        <span class="spinner-border text-primary"></span>
+      </div>
+
+      <table class="table mb-0 align-middle" *ngIf="!bookingsLoading">
+        <thead>
+          <tr>
+            <th>Manifest-Bk</th>
+            <th>Booking</th>
+            <th>Route</th>
+            <th>Cargo</th>
+            <th>Status</th>
+            <th class="text-end pe-3">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let b of manifestBookings">
+            <tr>
+              <td class="text-muted">#{{ b.id }}</td>
+              <td>#{{ b.bookingId }}</td>
+              <td>{{ b.origin }} <i class="bi bi-arrow-right mx-1 text-muted"></i> {{ b.destination }}</td>
+              <td><span class="badge text-bg-light">{{ b.cargoType }}</span></td>
+              <td>
+                <span class="badge"
+                      [class.text-bg-secondary]="b.status === 'PENDING'"
+                      [class.text-bg-success]="b.status === 'CONFIRMED'"
+                      [class.text-bg-danger]="b.status === 'REJECTED' || b.status === 'CANCELED'">
+                  {{ b.status }}
+                </span>
+              </td>
+              <td class="text-end pe-3">
+                <button class="btn btn-sm btn-primary"
+                        (click)="toggleWagons(b)"
+                        [disabled]="findingFor === b.bookingId" *ngIf="b.status==='PENDING'">
+                  <span *ngIf="findingFor !== b.bookingId">
+                    <i class="bi bi-search me-1"></i>Find wagons
+                  </span>
+                  <span *ngIf="findingFor === b.bookingId">
+                    <span class="spinner-border spinner-border-sm me-1"></span>Loading…
+                  </span>
+                </button>
+              </td>
+            </tr>
+
+            <!-- Step 3 — matching wagons for this booking -->
+            <tr *ngIf="expandedBookingId === b.bookingId" class="table-light">
+              <td colspan="6" class="p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="mb-0">
+                    <i class="bi bi-3-circle me-2 text-primary"></i>
+                    Available wagons matching booking #{{ b.bookingId }}
+                  </h6>
+                  <!-- cancel button, closes the matching wagons tab as expandingBookingId is set to null -->
+                  <button class="btn btn-sm btn-link text-muted" (click)="expandedBookingId = null">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+
+                <div *ngIf="matchingWagons.length === 0" class="alert alert-warning py-2 mb-0">
+                  No matching available wagons for this booking.
+                </div>
+
+                <table *ngIf="matchingWagons.length > 0" class="table table-sm mb-0">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Serial</th>
+                      <th>Type</th>
+                      <th>Current Yard  (T)</th>
+                      <th>Current Slot</th>
+                      <th class="text-end"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let w of matchingWagons">
+                      <td class="text-muted">#{{ w.wagonId }}</td>
+                      <td>{{ w.serialNumber }}</td>
+                      <td><span class="badge text-bg-light">{{ w.wagonType }}</span></td>
+                      <td>{{ w.currentYardId !== null ? '#' + w.currentYardId : '—' }}</td>
+                      <td>{{ w.currentSoltId !== null ? '#' + w.currentSoltId : '—' }}</td>
+                      <td class="text-end">
+                        <button class="btn btn-sm btn-success"
+                                (click)="assign(b, w)"
+                                [disabled]="assigningWagonId === w.wagonId">
+                          <span *ngIf="assigningWagonId !== w.wagonId">
+                            <i class="bi bi-link me-1"></i>Assign
+                          </span>
+                          <span *ngIf="assigningWagonId === w.wagonId">
+                            <span class="spinner-border spinner-border-sm me-1"></span>Assigning…
+                          </span>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          </ng-container>
+
+          <tr *ngIf="manifestBookings.length === 0">
+            <td colspan="6" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>No bookings linked to this manifest.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

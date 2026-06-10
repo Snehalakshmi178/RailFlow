@@ -1,0 +1,31 @@
+    <div class="page-header">
+      <div>
+        <h2 class="mb-1">
+          <i class="{{ icon }} me-2" [style.color]="accent"></i>{{ title }}
+        </h2>
+        <div class="subtitle">{{ subtitle }}</div>
+      </div>
+      <span class="badge badge-pill text-white px-3 py-2"
+            [style.background]="accent">{{ roleLabel }}</span>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-4" *ngFor="let t of tiles; let i = index">
+        <div class="stat-card h-100">
+          <div class="icon-wrap" [class]="iconClassFor(i, t)">
+            <i class="bi {{ t.icon }}"></i>
+          </div>
+          <div class="flex-grow-1">
+            <div class="stat-title">{{ t.title }}</div>
+            <div class="text-body small mb-1">{{ t.description }}</div>
+            <code class="text-secondary small" *ngIf="t.endpointHint">{{ t.endpointHint }}</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info mt-4 small" *ngIf="comingSoon">
+      <i class="bi bi-info-circle me-1"></i>
+      Operational widgets for this role will be wired up once the asset, cargo,
+      and operations service endpoints are integrated.
+    </div>

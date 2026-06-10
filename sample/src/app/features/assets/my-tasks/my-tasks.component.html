@@ -1,0 +1,90 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-check2-square me-2 text-gradient"></i>My Crew Assignments</h2>
+        <div class="subtitle">
+          Assignments addressed to you. Click <strong>Confirm</strong> on a PENDING one
+          to acknowledge it &mdash; your status will then flip to ASSIGNED.
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline-primary" (click)="reload()">
+        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+      </button>
+    </div>
+
+    <div class="alert alert-danger"  *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+    </div>
+
+    <div class="app-card" *ngIf="!loading">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+          <i class="bi bi-clipboard-data me-2 text-primary"></i>
+          Your assignments
+          <span class="badge text-bg-light ms-1">{{ assignments.length }}</span>
+        </h5>
+        <span class="small text-muted">
+          {{ pendingCount() }} pending confirmation
+        </span>
+      </div>
+
+      <table class="table table-hover mb-0 align-middle">
+        <thead>
+          <tr>
+            <th style="width: 80px;">ID</th>
+            <th>Timetable</th>
+            <th>Role on this run</th>
+            <th>Status</th>
+            <th class="text-end pe-3" style="width: 180px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of assignments"
+              [class.opacity-50]="isTerminal(a.status)">
+            <td class="text-muted">#{{ a.id }}</td>
+            <td>
+              <i class="bi bi-calendar3 me-1 text-muted"></i>
+              Timetable #{{ a.timetableId }}
+            </td>
+            <td><span class="badge text-bg-light">{{ a.crewRole }}</span></td>
+            <td><span class="badge" [class]="statusClass(a.status)">{{ a.status }}</span></td>
+            <td class="text-end pe-3">
+              <button *ngIf="a.status === 'PENDING'"
+                      class="btn btn-sm btn-success"
+                      (click)="confirm(a)"
+                      [disabled]="confirmingId === a.id">
+                <span *ngIf="confirmingId !== a.id">
+                  <i class="bi bi-check2-circle me-1"></i>Confirm
+                </span>
+                <span *ngIf="confirmingId === a.id">
+                  <span class="spinner-border spinner-border-sm me-1"></span>Confirming…
+                </span>
+              </button>
+
+              <span *ngIf="a.status === 'ACKNOWLEDGED'" class="small text-success">
+                <i class="bi bi-check-circle me-1"></i>Confirmed
+              </span>
+              <span *ngIf="a.status === 'ON_DUTY'" class="small text-primary">
+                <i class="bi bi-truck me-1"></i>On duty
+              </span>
+              <span *ngIf="a.status === 'COMPLETED'" class="small text-muted">
+                <i class="bi bi-flag-fill me-1"></i>Completed
+              </span>
+              <span *ngIf="a.status === 'CANCELED'" class="small text-danger">
+                <i class="bi bi-x-circle me-1"></i>Cancelled
+              </span>
+            </td>
+          </tr>
+
+          <tr *ngIf="assignments.length === 0">
+            <td colspan="5" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+              You have no crew assignments yet. A dispatcher will assign you to a
+              timetable when one is ready.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

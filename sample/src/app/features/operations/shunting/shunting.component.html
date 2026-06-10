@@ -1,0 +1,196 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-shuffle me-2 text-gradient"></i>Shunting Operations</h2>
+        <div class="subtitle">
+          Pick a timetable, see its assets and their current yard slot, then shunt or place them.
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-danger"  *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">
+      {{ successMessage }}
+      <div class="small mt-1" *ngIf="lastShunt">
+        Shunt #{{ lastShunt.id }} · {{ lastShunt.assetType }} #{{ lastShunt.assetId }}
+        · slot #{{ lastShunt.fromSlotId }} → #{{ lastShunt.toSlotId }}
+        · by {{ lastShunt.performedBy }}
+      </div>
+    </div>
+
+    <!-- Step 1 — pick a timetable -->
+    <div class="app-card p-4 mb-4">
+      <h5 class="mb-3"><i class="bi bi-1-circle me-2 text-primary"></i>Choose a timetable</h5>
+
+      <div class="d-flex align-items-center gap-2">
+        <select class="form-select" [(ngModel)]="selectedTimetableId"
+                (ngModelChange)="onTimetablePicked()" style="max-width: 580px;">
+          <option [ngValue]="null" disabled>Select timetable…</option>
+          <option *ngFor="let t of timetables" [ngValue]="t.id">
+            #{{ t.id }} — Train #{{ t.trainId }} · {{ t.pathCode }}
+            · {{ t.departureTime | date:'short' }} · {{ t.status }}
+          </option>
+        </select>
+        <button class="btn btn-outline-primary btn-sm" (click)="loadTimetables()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+      </div>
+
+      <p class="small text-muted mt-2 mb-0" *ngIf="!selectedTimetableId">
+        Pick a timetable to see the wagons + locomotives assigned to it.
+      </p>
+    </div>
+
+    <!-- Step 2 — assets in this timetable -->
+    <div class="app-card mb-4" *ngIf="selectedTimetableId">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+          <i class="bi bi-2-circle me-2 text-primary"></i>
+          Assets in timetable #{{ selectedTimetableId }}
+          <span class="badge text-bg-light ms-1">{{ assetRows.length }}</span>
+        </h5>
+        <button class="btn btn-sm btn-outline-primary" (click)="reloadAssets()">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+      </div>
+
+      <div class="text-center py-4" *ngIf="assetsLoading">
+        <span class="spinner-border text-primary"></span>
+      </div>
+
+      <table class="table mb-0 align-middle" *ngIf="!assetsLoading">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>ID</th>
+            <th>Current Location</th>
+            <th class="text-end pe-3">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let a of assetRows">
+            <tr>
+              <td>
+                <span class="badge"
+                      [class.text-bg-info]="a.assetType==='WAGON'"
+                      [class.text-bg-primary]="a.assetType==='LOCOMOTIVE'">
+                  {{ a.assetType }}
+                </span>
+              </td>
+              <td class="text-muted">#{{ a.assetId }}</td>
+              <td>
+                <strong>{{ a.serialNumber }}</strong>
+                
+              </td>
+             
+              <td>
+                <ng-container *ngIf="a.currentSlot; else notPlaced">
+                  <i class="bi bi-geo-alt me-1 text-success"></i>
+                  <strong>{{ a.currentSlot.yardName }}</strong>
+                  <span class="text-muted">
+                    · track <code>{{ a.currentSlot.trackNumber }}</code>
+                    · pos {{ a.currentSlot.position }}
+                  </span>
+                  <span class="text-muted small">(slot #{{ a.currentSlot.slotId }})</span>
+                </ng-container>
+                <ng-template #notPlaced>
+                  <span class="text-muted">
+                    <i class="bi bi-dash-circle me-1"></i>Not placed in any slot
+                  </span>
+                </ng-template>
+              </td>
+              <td class="text-end pe-3">
+                <button class="btn btn-sm"
+                        [class.btn-primary]="a.currentSlot"
+                        [class.btn-success]="!a.currentSlot"
+                        (click)="toggleForm(a)">
+                  <ng-container *ngIf="a.currentSlot; else placeBtn">
+                    <i class="bi bi-shuffle me-1"></i>Shunt
+                  </ng-container>
+                  <ng-template #placeBtn>
+                    <i class="bi bi-plus-circle me-1"></i>Place
+                  </ng-template>
+                </button>
+              </td>
+            </tr>
+
+            <!-- Step 3 — inline shunt / place form -->
+            <tr *ngIf="formOpenFor === assetKey(a)" class="table-light">
+              <td colspan="6" class="p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="mb-0">
+                    <i class="bi bi-3-circle me-2 text-primary"></i>
+                    {{ a.currentSlot ? 'Shunt' : 'Place' }}
+                    {{ a.assetType }} #{{ a.assetId }} ({{ a.serialNumber }})
+                  </h6>
+                  <button class="btn btn-sm btn-link text-muted" (click)="formOpenFor = null">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+
+                <form [formGroup]="form" (ngSubmit)="submit(a)" novalidate>
+                  <div class="row g-3">
+                    <div class="col-md-4">
+                      <label class="form-label">From slot</label>
+                      <input type="text" class="form-control" readonly
+                             [value]="a.currentSlot
+                                       ? '#' + a.currentSlot.slotId + ' · ' + a.currentSlot.yardName
+                                       : 'Not placed (will use Place)'" />
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label">Destination yard</label>
+                      <select class="form-select" formControlName="destYardId"
+                              (ngModelChange)="onDestYardChange()"
+                              [class.is-invalid]="inv('destYardId')">
+                        <option [ngValue]="null" disabled>Select yard…</option>
+                        <option *ngFor="let y of yards" [ngValue]="y.id">
+                          #{{ y.id }} — {{ y.name }}
+                        </option>
+                      </select>
+                      <div class="invalid-feedback">Required.</div>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label">Destination slot (AVAILABLE only)</label>
+                      <select class="form-select" formControlName="destSlotId"
+                              [class.is-invalid]="inv('destSlotId')">
+                        <option [ngValue]="null" disabled>Select slot…</option>
+                        <option *ngFor="let s of destSlots" [ngValue]="s.slotId">
+                          #{{ s.slotId }} · track <code>{{ s.trackNumber }}</code> · pos {{ s.position }}
+                        </option>
+                      </select>
+                      <div class="invalid-feedback">Required.</div>
+                      <small class="text-muted" *ngIf="form.value.destYardId && destSlots.length === 0">
+                        No AVAILABLE slots in this yard.
+                      </small>
+                    </div>
+                    <div class="col-12" *ngIf="a.currentSlot">
+                      <label class="form-label">Notes (optional)</label>
+                      <textarea rows="2" class="form-control" formControlName="notes"></textarea>
+                    </div>
+                  </div>
+                  <div class="mt-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary" [disabled]="submitting">
+                      <span *ngIf="!submitting">
+                        <i class="bi bi-check2-circle me-1"></i>
+                        {{ a.currentSlot ? 'Shunt' : 'Place' }}
+                      </span>
+                      <span *ngIf="submitting">
+                        <span class="spinner-border spinner-border-sm me-1"></span>Working…
+                      </span>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary"
+                            (click)="formOpenFor = null">Cancel</button>
+                  </div>
+                </form>
+              </td>
+            </tr>
+          </ng-container>
+
+          <tr *ngIf="assetRows.length === 0">
+            <td colspan="6" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+              No assets assigned to this timetable yet.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

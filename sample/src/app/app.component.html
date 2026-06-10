@@ -1,0 +1,6 @@
+    <ng-container *ngIf="isPublicRoute(); else authedView">
+      <router-outlet></router-outlet>
+    </ng-container>
+    <ng-template #authedView>
+      <app-main-layout></app-main-layout>
+    </ng-template>

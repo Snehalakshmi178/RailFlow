@@ -1,0 +1,107 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-box-seam me-2 text-gradient"></i>Timetable Assets</h2>
+        <div class="subtitle" *ngIf="data">
+          Timetable #{{ data.timetableId }} · Train #{{ data.trainId }}
+        </div>
+      </div>
+      <a routerLink="/timetables" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-arrow-left me-1"></i>Back to timetables
+      </a>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+    </div>
+    
+
+<!-- END TEST BLOCK -->
+    <ng-container *ngIf="data as d">
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-indigo"><i class="bi bi-calendar3"></i></div>
+            <div>
+              <div class="stat-title">Status</div>
+              <div class="stat-value">{{ d.status }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-cyan"><i class="bi bi-clock-history"></i></div>
+            <div>
+              <div class="stat-title">Departure</div>
+              <div class="stat-value" style="font-size:1.05rem;">{{ d.departureTime | date:'short' }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-emerald"><i class="bi bi-flag"></i></div>
+            <div>
+              <div class="stat-title">Arrival</div>
+              <div class="stat-value" style="font-size:1.05rem;">{{ d.arrivalTime | date:'short' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="app-card">
+            <div class="p-3 border-bottom">
+              <h5 class="mb-0">
+                <i class="bi bi-truck-front-fill text-primary me-2"></i>Locomotives
+                <span class="badge text-bg-light ms-1">{{ d.locomotives?.length || 0 }}</span>
+              </h5>
+            </div>
+            <table class="table mb-0">
+              <thead>
+                <tr><th>ID</th><th>Loco Number</th><th>Model</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let l of d.locomotives">
+                  <td class="text-muted">#{{ l.id }}</td>
+                  <td>{{ l.locomotiveNumber }}</td>
+                  <td>{{ l.model }}</td>
+                 
+                </tr>
+                
+                
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="app-card">
+            <div class="p-3 border-bottom">
+              <h5 class="mb-0">
+                <i class="bi bi-box-seam text-primary me-2"></i>Wagons
+                <span class="badge text-bg-light ms-1">{{ d.wagons?.length || 0 }}</span>
+              </h5>
+            </div>
+            <table class="table mb-0">
+              <thead>
+                <tr><th>ID</th><th>Wagon Number</th><th>Type</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let w of d.wagons">
+                  <td class="text-muted">#{{ w.id }}</td>
+                  <td>{{ w.wagonNumber }}</td>
+                  <td>{{ w.type }}</td>
+                  
+                  
+                </tr>
+                <tr *ngIf="!d.wagons?.length">
+                  <td colspan="5" class="text-center text-muted py-3">No wagons assigned.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </ng-container>

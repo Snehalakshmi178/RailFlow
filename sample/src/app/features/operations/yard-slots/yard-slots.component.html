@@ -1,0 +1,101 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-grid me-2 text-gradient"></i>Yard Slot Map</h2>
+        <div class="subtitle">Configure yard slots and view their occupancy</div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <select class="form-select form-select-sm" [(ngModel)]="yardFilter"
+                (ngModelChange)="reload()" style="width: 220px;">
+          <option [ngValue]="null">All yards</option>
+          <option *ngFor="let y of yards" [ngValue]="y.id">
+            #{{ y.id }} — {{ y.name }} ({{ y.location }})
+          </option>
+        </select>
+        <button class="btn btn-sm btn-outline-primary" (click)="reload()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+        <button class="btn btn-sm btn-success" *ngIf="canCreate" (click)="showForm = !showForm">
+          <i class="bi bi-plus-lg me-1"></i> Configure Slot
+        </button>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+    <div class="app-card p-4 mb-4" *ngIf="showForm">
+      <h5 class="mb-3"><i class="bi bi-plus-circle me-1"></i>Configure new slot</h5>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Yard</label>
+            <select class="form-select" formControlName="yardId"
+                    [class.is-invalid]="inv('yardId')">
+              <option [ngValue]="null" disabled>Select yard…</option>
+              <option *ngFor="let y of yards" [ngValue]="y.id">
+                #{{ y.id }} — {{ y.name }}
+              </option>
+            </select>
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Track number</label>
+            <input type="text" class="form-control" formControlName="trackNumber"
+                   [class.is-invalid]="inv('trackNumber')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Position</label>
+            <input type="number" min="1" class="form-control" formControlName="position"
+                   [class.is-invalid]="inv('position')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <i class="bi bi-check2-circle me-1"></i>Configure
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="showForm = false">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>Slot ID</th>
+            <th>Yard</th>
+            <th>Track</th>
+            <th>Position</th>
+            <th>Status</th>
+            <th>Asset</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of slots">
+            <td class="text-muted">#{{ s.slotId }}</td>
+            <td>{{ s.yardName }} <span class="text-muted">(#{{ s.yardId }})</span></td>
+            <td><code>{{ s.trackNumber }}</code></td>
+            <td>{{ s.position }}</td>
+            <td><span class="badge" [class]="statusClass(s.status)">{{ s.status }}</span></td>
+            <td>
+              <ng-container *ngIf="s.assignedAssetId; else empty">
+                <span class="badge text-bg-light">{{ s.assignedAssetType }}</span>
+                <span class="ms-1">#{{ s.assignedAssetId }}</span>
+              </ng-container>
+              <ng-template #empty><span class="text-muted">—</span></ng-template>
+            </td>
+          </tr>
+          <tr *ngIf="slots.length === 0">
+            <td colspan="6" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>No slots configured yet.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

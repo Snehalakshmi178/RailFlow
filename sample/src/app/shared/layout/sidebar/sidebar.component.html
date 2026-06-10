@@ -1,0 +1,47 @@
+    <aside class="app-sidebar" [class.open]="isOpen">
+      <div class="sidebar-brand">
+        <i class="bi bi-train-front-fill"></i>
+        <span class="brand-text">RailFlow</span>
+      </div>
+
+      <div class="sidebar-user-card" *ngIf="user() as u">
+       
+        <div>
+          <div class="name">{{ u.name }}</div>
+          <div class="role">{{ roleLabel() }}</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ng-container *ngFor="let group of groups()">
+          <div class="nav-section-label">{{ group.label }}</div>
+          <ng-container *ngFor="let item of group.items">
+            <a *ngIf="item.link && !item.comingSoon"
+               class="nav-item"
+               [routerLink]="item.link"
+               routerLinkActive="active"
+               (click)="onNavClick()">
+              <i class="bi {{ item.icon }}"></i>
+              <span>{{ item.label }}</span>
+            </a>
+            <span *ngIf="!item.link || item.comingSoon"
+                  class="nav-item disabled">
+              <i class="bi {{ item.icon }}"></i>
+              <span>{{ item.label }}</span>
+              <span class="soon">Soon</span>
+            </span>
+          </ng-container>
+        </ng-container>
+
+        <div class="nav-section-label">Account</div>
+        <a class="nav-item" routerLink="/change-password" routerLinkActive="active"
+           (click)="onNavClick()">
+          <i class="bi bi-key"></i><span>Change Password</span>
+        </a>
+        <a class="nav-item" (click)="logout()" style="cursor:pointer;">
+          <i class="bi bi-box-arrow-right"></i><span>Logout</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">&copy; {{ year }} RailFlow</div>
+    </aside>

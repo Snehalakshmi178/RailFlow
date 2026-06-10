@@ -1,0 +1,61 @@
+    <app-dashboard-shell
+      title="Dispatcher Dashboard"
+      subtitle="Plan trains, timetables and resolve path conflicts"
+      icon="bi bi-broadcast"
+      accent="#fd7e14"
+      roleLabel="DISPATCHER"
+      [tiles]="tiles"
+      [comingSoon]="false">
+    </app-dashboard-shell>
+
+    <h5 class="mt-4 mb-3 text-muted text-uppercase small">Quick links</h5>
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-4">
+        <a routerLink="/timetables" class="text-decoration-none">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-amber"><i class="bi bi-calendar3"></i></div>
+            <div><div class="stat-title">Schedule</div><div class="stat-value">Timetables</div></div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a routerLink="/locomotive-assignments" class="text-decoration-none">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-blue"><i class="bi bi-link-45deg"></i></div>
+            <div><div class="stat-title">Assign</div><div class="stat-value">Locomotive</div></div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a routerLink="/wagon-assignments" class="text-decoration-none">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-cyan"><i class="bi bi-box-seam"></i></div>
+            <div><div class="stat-title">Assign</div><div class="stat-value">Wagon</div></div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a routerLink="/crew-assignments" class="text-decoration-none">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-emerald"><i class="bi bi-people"></i></div>
+            <div><div class="stat-title">Assign</div><div class="stat-value">Crew</div></div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a routerLink="/path-conflicts" class="text-decoration-none">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-rose"><i class="bi bi-exclamation-triangle"></i></div>
+            <div><div class="stat-title">Resolve</div><div class="stat-value">Conflicts</div></div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <a routerLink="/trains" class="text-decoration-none">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-indigo"><i class="bi bi-train-front"></i></div>
+            <div><div class="stat-title">Read-only</div><div class="stat-value">Trains</div></div>
+          </div>
+        </a>
+      </div>
+    </div>

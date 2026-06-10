@@ -1,0 +1,161 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-bell me-2 text-gradient"></i>Notifications</h2>
+        <div class="subtitle">{{ isAdmin ? 'All system notifications' : 'Your notifications' }}</div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="btn-group btn-group-sm" *ngIf="isAdmin">
+          <button class="btn"
+                  [class.btn-primary]="view==='mine'"
+                  [class.btn-outline-primary]="view!=='mine'"
+                  (click)="setView('mine')">Mine</button>
+          <button class="btn"
+                  [class.btn-primary]="view==='all'"
+                  [class.btn-outline-primary]="view!=='all'"
+                  (click)="setView('all')">All</button>
+        </div>
+        <select class="form-select form-select-sm" [(ngModel)]="statusFilter"
+                (ngModelChange)="reload()" style="width: 140px;">
+          <option value="">All statuses</option>
+          <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+        </select>
+        <select class="form-select form-select-sm" [(ngModel)]="categoryFilter"
+                (ngModelChange)="reload()" style="width: 160px;">
+          <option value="">All categories</option>
+          <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
+        </select>
+        <button class="btn btn-sm btn-outline-primary" (click)="reload()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+        <button class="btn btn-sm btn-success" *ngIf="isAdmin" (click)="showForm = !showForm">
+          <i class="bi bi-plus-lg me-1"></i> Send Notification
+        </button>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+    <div class="app-card p-4 mb-4" *ngIf="showForm && isAdmin">
+      <h5 class="mb-3"><i class="bi bi-plus-circle me-1"></i>Send notification</h5>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Target user ID</label>
+            <input type="number" min="1" class="form-control" formControlName="userId"
+                   [class.is-invalid]="inv('userId')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Target role</label>
+            <select class="form-select" formControlName="role"
+                    [class.is-invalid]="inv('role')">
+              <option [ngValue]="null" disabled>Select…</option>
+              <option *ngFor="let r of roles" [ngValue]="r">{{ r }}</option>
+            </select>
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Entity type</label>
+            <select class="form-select" formControlName="entityType"
+                    [class.is-invalid]="inv('entityType')">
+              <option [ngValue]="null" disabled>Select…</option>
+              <option *ngFor="let t of entityTypes" [ngValue]="t">{{ t }}</option>
+            </select>
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Entity ID</label>
+            <input type="number" min="1" class="form-control" formControlName="entityId"
+                   [class.is-invalid]="inv('entityId')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Category</label>
+            <select class="form-select" formControlName="category"
+                    [class.is-invalid]="inv('category')">
+              <option [ngValue]="null" disabled>Select…</option>
+              <option *ngFor="let c of categories" [ngValue]="c">{{ c }}</option>
+            </select>
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-9">
+            <label class="form-label">Message</label>
+            <input type="text" class="form-control" formControlName="message"
+                   [class.is-invalid]="inv('message')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <i class="bi bi-send me-1"></i>Send
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="showForm = false">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Message</th>
+            <th>Category</th>
+            <th>Entity</th>
+            <th *ngIf="isAdmin && view==='all'">User</th>
+            <th>Created</th>
+            <th>Status</th>
+            <th class="text-end pe-3">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let n of items"
+              [class.fw-semibold]="n.status === 'UNREAD'">
+            <td class="text-muted">#{{ n.id }}</td>
+            <td>{{ n.message }}</td>
+            <td><span class="badge text-bg-light">{{ n.category }}</span></td>
+            <td class="small">
+              <span class="badge text-bg-light">{{ n.entityType }}</span>
+              <span class="ms-1">#{{ n.entityId }}</span>
+            </td>
+            <td *ngIf="isAdmin && view==='all'" class="small">
+              #{{ n.userId }} <span class="text-muted">({{ n.role }})</span>
+            </td>
+            <td class="small">{{ n.createdAt | date:'short' }}</td>
+            <td>
+              <span class="badge"
+                    [class.text-bg-primary]="n.status==='UNREAD'"
+                    [class.text-bg-success]="n.status==='READ'"
+                    [class.text-bg-secondary]="n.status==='DISMISSED'">
+                {{ n.status }}
+              </span>
+            </td>
+            <td class="text-end pe-3">
+              <div class="d-inline-flex gap-1" *ngIf="!(isAdmin && view==='all')">
+                <button class="btn btn-sm btn-outline-success"
+                        *ngIf="n.status === 'UNREAD'"
+                        (click)="setStatus(n, 'READ')">
+                  <i class="bi bi-check2"></i>Read
+                </button>
+                <button class="btn btn-sm btn-outline-secondary"
+                        *ngIf="n.status !== 'DISMISSED'"
+                        (click)="setStatus(n, 'DISMISSED')">
+                  <i class="bi bi-x-lg"></i>Dismiss
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="items.length === 0">
+            <td [attr.colspan]="isAdmin && view==='all' ? 8 : 7"
+                class="text-center text-muted py-4">
+              <i class="bi bi-bell-slash fs-3 d-block mb-2"></i>No notifications.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

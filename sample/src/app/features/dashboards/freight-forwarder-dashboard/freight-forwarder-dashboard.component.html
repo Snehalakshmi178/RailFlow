@@ -1,0 +1,21 @@
+    <app-dashboard-shell
+      title="Freight Forwarder Dashboard"
+      subtitle="Cargo bookings, manifests and shipment status"
+      icon="bi bi-box-seam-fill"
+      accent="#0dcaf0"
+      roleLabel="FREIGHT FORWARDER"
+      [tiles]="tiles"
+      [comingSoon]="false">
+    </app-dashboard-shell>
+
+    <h5 class="mt-4 mb-3 text-muted text-uppercase small">Quick links</h5>
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-4">
+        <a routerLink="/bookings" class="text-decoration-none">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-cyan"><i class="bi bi-journal-plus"></i></div>
+            <div><div class="stat-title">Cargo</div><div class="stat-value">Bookings</div></div>
+          </div>
+        </a>
+      </div>
+    </div>

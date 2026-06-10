@@ -1,0 +1,220 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-list-task me-2 text-gradient"></i>Tasks</h2>
+        <div class="subtitle">{{ isAdmin ? 'All system tasks' : 'Tasks assigned to you' }}</div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="btn-group btn-group-sm" *ngIf="isAdmin">
+          <button class="btn"
+                  [class.btn-primary]="view==='mine'"
+                  [class.btn-outline-primary]="view!=='mine'"
+                  (click)="setView('mine')">My Tasks</button>
+          <button class="btn"
+                  [class.btn-primary]="view==='all'"
+                  [class.btn-outline-primary]="view!=='all'"
+                  (click)="setView('all')">All Tasks</button>
+        </div>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch"
+                 id="showCompletedToggle"
+                 [(ngModel)]="showCompleted">
+          <label class="form-check-label small" for="showCompletedToggle">
+            Show completed
+          </label>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" (click)="reload()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+        <button class="btn btn-sm btn-success" *ngIf="isAdmin" (click)="showForm = !showForm">
+          <i class="bi bi-plus-lg me-1"></i> New Task
+        </button>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+    <!-- Admin: create task -->
+    <div class="app-card p-4 mb-4" *ngIf="showForm && isAdmin">
+      <h5 class="mb-3"><i class="bi bi-plus-circle me-1"></i>Create task</h5>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Assignee (user ID)</label>
+            <input type="number" min="1" class="form-control" formControlName="assignedTo"
+                   [class.is-invalid]="inv('assignedTo')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Related entity type</label>
+            <select class="form-select" formControlName="relatedEntityType"
+                    [class.is-invalid]="inv('relatedEntityType')">
+              <option [ngValue]="null" disabled>Select…</option>
+              <option *ngFor="let t of entityTypes" [ngValue]="t">{{ t }}</option>
+            </select>
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Related entity ID</label>
+            <input type="number" min="1" class="form-control" formControlName="relatedEntityId"
+                   [class.is-invalid]="inv('relatedEntityId')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Due date</label>
+            <input type="datetime-local" class="form-control" formControlName="dueDate"
+                   [class.is-invalid]="inv('dueDate')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <input type="text" class="form-control" formControlName="description"
+                   [class.is-invalid]="inv('description')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <i class="bi bi-check2-circle me-1"></i>Create
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="showForm = false">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Description</th>
+            <th>Related</th>
+            <th>Assignee</th>
+            <th>Due</th>
+            <th>Status</th>
+            <th class="text-end pe-3">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let t of visibleTasks()">
+            <tr [class.opacity-50]="t.status === 'COMPLETED'">
+              <td class="text-muted">#{{ t.id }}</td>
+              <td>{{ t.description }}</td>
+              <td>
+                <span class="badge text-bg-light">{{ t.relatedEntityType }}</span>
+                <span class="ms-1">#{{ t.relatedEntityId }}</span>
+              </td>
+              <td>#{{ t.assignedTo }}</td>
+              <td class="small">{{ t.dueDate | date:'short' }}</td>
+              <td><span class="badge" [class]="statusClass(t.status)">{{ t.status }}</span></td>
+              <td class="text-end pe-3">
+                <div class="d-inline-flex gap-1 align-items-center"
+                     *ngIf="t.status !== 'COMPLETED'">
+
+                  <!-- Resolve button: ONLY for path-conflict tasks -->
+                  <button *ngIf="isConflictTask(t)"
+                          class="btn btn-sm btn-warning"
+                          (click)="toggleResolveForm(t)">
+                    <i class="bi bi-tools me-1"></i>Resolve
+                  </button>
+
+                  <!-- Confirm button: ONLY for crew-confirmation tasks -->
+                  <button *ngIf="isCrewConfirmationTask(t)"
+                          class="btn btn-sm btn-success"
+                          (click)="confirmCrew(t)"
+                          [disabled]="confirmingId === t.id">
+                    <span *ngIf="confirmingId !== t.id">
+                      <i class="bi bi-check2-circle me-1"></i>Confirm
+                    </span>
+                    <span *ngIf="confirmingId === t.id">
+                      <span class="spinner-border spinner-border-sm me-1"></span>Confirming…
+                    </span>
+                  </button>
+
+                  <!-- Generic status dropdown for everything else -->
+                  <select *ngIf="!isConflictTask(t) && !isCrewConfirmationTask(t)"
+                          class="form-select form-select-sm"
+                          style="width:150px;"
+                          [ngModel]="t.status"
+                          (ngModelChange)="changeStatus(t, $event)">
+                    <option *ngFor="let s of nonCompletedStatuses" [value]="s">{{ s }}</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                  </select>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Inline resolve form for path-conflict tasks -->
+            <tr *ngIf="resolveFormFor === t.id" class="table-light">
+              <td colspan="7" class="p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="mb-0">
+                    <i class="bi bi-tools me-1 text-warning"></i>
+                    Resolve path conflict #{{ t.relatedEntityId }}
+                  </h6>
+                  <button class="btn btn-sm btn-link text-muted"
+                          (click)="resolveFormFor = null">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+
+                <form [formGroup]="resolveForm" (ngSubmit)="submitResolve(t)" novalidate>
+                  <div class="row g-3">
+                    <div class="col-12">
+                      <label class="form-label">Resolution note</label>
+                      <textarea rows="2" class="form-control" formControlName="resolutionNote"
+                                [class.is-invalid]="invResolve('resolutionNote')"
+                                placeholder="How was the conflict resolved?"></textarea>
+                      <div class="invalid-feedback">Required.</div>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label">New departure time</label>
+                      <input type="datetime-local" class="form-control"
+                             formControlName="newDepartureTime"
+                             [class.is-invalid]="invResolve('newDepartureTime')" />
+                      <div class="invalid-feedback">Required.</div>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label">New arrival time</label>
+                      <input type="datetime-local" class="form-control"
+                             formControlName="newArrivalTime"
+                             [class.is-invalid]="invResolve('newArrivalTime')" />
+                      <div class="invalid-feedback">Required.</div>
+                    </div>
+                  </div>
+                  <div class="mt-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-success" [disabled]="resolving">
+                      <span *ngIf="!resolving">
+                        <i class="bi bi-check2-circle me-1"></i>Submit resolution
+                      </span>
+                      <span *ngIf="resolving">
+                        <span class="spinner-border spinner-border-sm me-2"></span>Resolving…
+                      </span>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary"
+                            (click)="resolveFormFor = null">Cancel</button>
+                  </div>
+                  <p class="small text-muted mt-3 mb-0">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Sends to
+                    <code>PUT /api/path-conflicts/&#123;id&#125;/resolve</code> —
+                    backend will mark the conflict resolved and auto-close this task.
+                  </p>
+                </form>
+              </td>
+            </tr>
+          </ng-container>
+
+          <tr *ngIf="visibleTasks().length === 0">
+            <td colspan="7" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+              {{ showCompleted ? 'No tasks.' : 'No outstanding tasks.' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

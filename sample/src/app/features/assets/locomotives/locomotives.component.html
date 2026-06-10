@@ -1,0 +1,137 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-truck-front-fill me-2 text-gradient"></i>Locomotive Registry</h2>
+        <div class="subtitle">Read-only listing &middot; status changes are ADMIN-only via the top panel</div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <select class="form-select form-select-sm" [(ngModel)]="statusFilter"
+                (ngModelChange)="reload()" style="width: 180px;">
+          <option value="">All statuses</option>
+          <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+        </select>
+        <button class="btn btn-sm btn-primary" (click)="reload()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+
+        <!-- ADMIN-only top-level controls -->
+        <button class="btn btn-sm btn-success" *ngIf="isAdmin" (click)="newRecord()">
+          <i class="bi bi-plus-lg me-1"></i> Register Locomotive
+        </button>
+        <button class="btn btn-sm btn-warning" *ngIf="isAdmin"
+                (click)="showStatusForm = !showStatusForm">
+          <i class="bi bi-arrow-repeat me-1"></i> Update Status
+        </button>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+    <!-- ADMIN-only: top-level "Update Status" panel -->
+    <div class="app-card p-4 mb-4" *ngIf="showStatusForm && isAdmin">
+      <h5 class="mb-3"><i class="bi bi-arrow-repeat me-1"></i>Update locomotive status</h5>
+      <form [formGroup]="statusForm" (ngSubmit)="submitStatus()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Locomotive ID</label>
+            <input type="number" min="1" class="form-control"
+                   formControlName="locoId"
+                   [class.is-invalid]="invStatus('locoId')" />
+            <div class="invalid-feedback">Required, must be &gt; 0.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">New status</label>
+            <select class="form-select" formControlName="status"
+                    [class.is-invalid]="invStatus('status')">
+              <option [ngValue]="null" disabled>Select status…</option>
+              <option *ngFor="let s of statuses" [ngValue]="s">{{ s }}</option>
+            </select>
+            <div class="invalid-feedback">Required.</div>
+          </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-warning" [disabled]="updatingStatus">
+            <span *ngIf="!updatingStatus">
+              <i class="bi bi-check2-circle me-1"></i>Apply
+            </span>
+            <span *ngIf="updatingStatus">
+              <span class="spinner-border spinner-border-sm me-2"></span>Updating…
+            </span>
+          </button>
+          <button type="button" class="btn btn-outline-secondary"
+                  (click)="showStatusForm = false">Cancel</button>
+        </div>
+        <p class="small text-muted mt-3 mb-0">
+          <i class="bi bi-info-circle me-1"></i>
+          The new status is sent to
+          <code>PUT /api/locomotive/&#123;id&#125;/status</code>
+          — backend handles persistence and authorization.
+        </p>
+      </form>
+    </div>
+
+    <!-- Register form (ADMIN-only) -->
+    <div class="app-card p-4 mb-4" *ngIf="showForm && isAdmin">
+      <h5 class="mb-3"><i class="bi bi-plus-circle me-1"></i>Register new locomotive</h5>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Model</label>
+            <input type="text" class="form-control" formControlName="model"
+                   [class.is-invalid]="inv('model')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Capacity (Ton)</label>
+            <input type="number" min="0" step="0.1" class="form-control" formControlName="capacityTon"
+                   [class.is-invalid]="inv('capacityTon')" />
+            <div class="invalid-feedback">Required, positive.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Serial number</label>
+            <input type="text" class="form-control" formControlName="serialNumber"
+                   [class.is-invalid]="inv('serialNumber')" />
+            <div class="invalid-feedback">Required.</div>
+          </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            <i class="bi bi-check2-circle me-1"></i>Save
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="showForm = false">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+    </div>
+
+    <!-- Read-only table — no inline actions -->
+    <div class="table-wrapper" *ngIf="!loading">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Serial</th>
+            <th>Model</th>
+            <th>Capacity (Ton)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of locos">
+            <td class="text-muted">#{{ l.id }}</td>
+            <td><strong>{{ l.serialNumber }}</strong></td>
+            <td>{{ l.model }}</td>
+            <td>{{ l.capacityTon }}</td>
+            <td><span class="badge" [class]="statusClass(l.status)">{{ l.status }}</span></td>
+          </tr>
+          <tr *ngIf="locos.length === 0">
+            <td colspan="5" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>No locomotives found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

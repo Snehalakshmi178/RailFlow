@@ -1,0 +1,139 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-people-fill me-2 text-gradient"></i>Crew Assignment</h2>
+        <div class="subtitle">
+          Each available crew row has an Assign button — pick a published timetable inline.
+          Once assigned, crew status flips to ASSIGNED and they leave this list.
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline-primary" (click)="loadAll()">
+        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+      </button>
+    </div>
+
+    <div class="alert alert-danger"  *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">
+      {{ successMessage }}
+      <div class="small mt-1" *ngIf="lastResult">
+        Assignment #{{ lastResult.id }} · {{ lastResult.userName }}
+        ({{ lastResult.crewRole }}) · {{ lastResult.status }}
+      </div>
+    </div>
+
+    <!-- Available crew — full-width table, per-row Assign button -->
+    <div class="app-card">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+          <i class="bi bi-person-check me-2 text-primary"></i>
+          Available crew
+          <span class="badge text-bg-light ms-1">{{ crew.length }}</span>
+        </h5>
+        <span class="small text-muted">
+          {{ publishedTimetables.length }} published timetable(s) available
+        </span>
+      </div>
+
+      <div class="text-center py-4" *ngIf="crewLoading">
+        <span class="spinner-border text-primary"></span>
+      </div>
+
+      <table class="table table-hover mb-0 align-middle" *ngIf="!crewLoading">
+        <thead>
+          <tr>
+            <th style="width: 60px;">ID</th>
+            <th style="width: 180px;">Name</th>
+            <th>Email</th>
+            <th style="width: 200px;">Role</th>
+            <th style="width: 100px;">Status</th>
+            <th class="text-end pe-3" style="width: 140px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let u of crew">
+            <tr [class.table-active]="assignFormFor === u.id">
+              <td class="text-muted">#{{ u.id }}</td>
+              <td><strong>{{ u.name }}</strong></td>
+              <td class="small text-muted">{{ u.email }}</td>
+              <td><span class="badge text-bg-light">{{ u.role }}</span></td>
+              <td><span class="badge text-bg-success">{{ u.status }}</span></td>
+              <td class="text-end pe-3">
+                <button class="btn btn-sm"
+                        [class.btn-primary]="assignFormFor !== u.id"
+                        [class.btn-outline-secondary]="assignFormFor === u.id"
+                        (click)="toggleAssignForm(u)">
+                  <i class="bi" [class.bi-check2-square]="assignFormFor !== u.id"
+                                [class.bi-x-lg]="assignFormFor === u.id"></i>
+                  {{ assignFormFor === u.id ? ' Cancel' : ' Assign' }}
+                </button>
+              </td>
+            </tr>
+
+            <!-- Inline assignment form for this row -->
+            <tr *ngIf="assignFormFor === u.id" class="table-light">
+              <td colspan="6" class="p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="mb-0">
+                    <i class="bi bi-clipboard-check me-2 text-primary"></i>
+                    Assign <strong>{{ u.name }}</strong>
+                    <span class="badge text-bg-light ms-1">{{ u.role }}</span>
+                  </h6>
+                </div>
+
+                <div class="alert alert-warning py-2 small mb-3"
+                     *ngIf="publishedTimetables.length === 0">
+                  <i class="bi bi-info-circle me-1"></i>
+                  No PUBLISHED timetables available right now. A dispatcher needs to
+                  publish a timetable before crew can be assigned.
+                </div>
+
+                <form *ngIf="publishedTimetables.length > 0"
+                      [formGroup]="form" (ngSubmit)="submit(u)" novalidate>
+                  <div class="row g-3 align-items-end">
+                    <div class="col-md-9">
+                      <label class="form-label">Published timetable</label>
+                      <select class="form-select" formControlName="timetableId"
+                              [class.is-invalid]="inv('timetableId')">
+                        <option [ngValue]="null" disabled>Select a timetable…</option>
+                        <option *ngFor="let t of publishedTimetables" [ngValue]="t.id">
+                          #{{ t.id }} — Train #{{ t.trainId }} ·
+                          {{ t.pathCode }} ·
+                          dep {{ t.departureTime | date:'short' }} ·
+                          arr {{ t.arrivalTime  | date:'short' }}
+                        </option>
+                      </select>
+                      <div class="invalid-feedback">Pick a timetable.</div>
+                    </div>
+                    <div class="col-md-3">
+                      <button type="submit" class="btn btn-success w-100"
+                              [disabled]="saving">
+                        <span *ngIf="!saving">
+                          <i class="bi bi-check2-circle me-1"></i>Assign Crew
+                        </span>
+                        <span *ngIf="saving">
+                          <span class="spinner-border spinner-border-sm me-2"></span>Assigning…
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <p class="small text-muted mt-3 mb-0">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Sends <code>POST /api/crew-assignments</code> with userId
+                    <strong>{{ u.id }}</strong>, role <strong>{{ u.role }}</strong>,
+                    and the selected timetable. The crew member's user-status is
+                    expected to flip to <strong>ASSIGNED</strong> on the backend.
+                  </p>
+                </form>
+              </td>
+            </tr>
+          </ng-container>
+
+          <tr *ngIf="crew.length === 0">
+            <td colspan="6" class="text-center text-muted py-4">
+              <i class="bi bi-people fs-3 d-block mb-2"></i>
+              No crew available — everyone is currently assigned or off duty.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>

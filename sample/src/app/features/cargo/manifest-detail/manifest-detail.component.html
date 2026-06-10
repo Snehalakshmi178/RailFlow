@@ -1,0 +1,102 @@
+    <div class="page-header">
+      <div>
+        <h2><i class="bi bi-file-earmark-text me-2 text-gradient"></i>Manifest Detail</h2>
+        <div class="subtitle" *ngIf="manifest">
+          Manifest #{{ manifest.id }} · Timetable #{{ manifest.timetableId }} · {{ manifest.pathCode }}
+        </div>
+      </div>
+      <a routerLink="/manifests" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-arrow-left me-1"></i>Back to manifests
+      </a>
+    </div>
+
+    <div class="alert alert-danger"  *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+    <div class="text-center py-5" *ngIf="loading">
+      <span class="spinner-border text-primary"></span>
+    </div>
+
+    <ng-container *ngIf="manifest as m">
+      <div class="row g-3 mb-4">
+        <div class="col-md-3">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-indigo"><i class="bi bi-files"></i></div>
+            <div>
+              <div class="stat-title">Status</div>
+              <div class="stat-value">{{ m.status }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-cyan"><i class="bi bi-clock-history"></i></div>
+            <div>
+              <div class="stat-title">Departure</div>
+              <div class="stat-value" style="font-size:1.05rem;">{{ m.departureTime | date:'short' }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-emerald"><i class="bi bi-person-badge"></i></div>
+            <div>
+              <div class="stat-title">Created by</div>
+              <div class="stat-value" style="font-size:1.05rem;">{{ m.createdBy }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card h-100">
+            <div class="icon-wrap icon-amber"><i class="bi bi-calendar-plus"></i></div>
+            <div>
+              <div class="stat-title">Created</div>
+              <div class="stat-value" style="font-size:1.05rem;">{{ m.createdAt | date:'short' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Bookings in manifest -->
+      <div class="app-card">
+        <div class="p-3 border-bottom">
+          <h5 class="mb-0">
+            <i class="bi bi-journal-text text-primary me-2"></i>Bookings in this manifest
+            <span class="badge text-bg-light ms-1">{{ bookings.length }}</span>
+          </h5>
+        </div>
+        <table class="table mb-0 align-middle">
+          <thead>
+            <tr>
+              <th>Manifest-Bk ID</th>
+              <th>Booking</th>
+              <th>Route</th>
+              <th>Cargo</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let b of bookings">
+              <td class="text-muted">#{{ b.id }}</td>
+              <td>#{{ b.bookingId }}</td>
+              <td>{{ b.origin }} <i class="bi bi-arrow-right mx-1 text-muted"></i> {{ b.destination }}</td>
+              <td><span class="badge text-bg-light">{{ b.cargoType }}</span></td>
+              <td>
+                <span class="badge"
+                      [class.text-bg-secondary]="b.status === 'PENDING'"
+                      [class.text-bg-success]="b.status === 'CONFIRMED'"
+                      [class.text-bg-danger]="b.status === 'REJECTED' || b.status === 'CANCELED'">
+                  {{ b.status }}
+                </span>
+              </td>
+            </tr>
+            <tr *ngIf="bookings.length === 0">
+              <td colspan="5" class="text-center text-muted py-4">
+                <i class="bi bi-inbox fs-3 d-block mb-2"></i>No bookings linked yet.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
